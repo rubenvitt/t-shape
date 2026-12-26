@@ -109,17 +109,17 @@ const TARGETS = [
 ];
 const ENERGY = [{v:1,n:"Gibt mir Energie"},{v:0,n:"Neutral"},{v:-1,n:"Kostet mich Energie"}];
 
-// Seed: catalogue drawn from Ruben's fields of work, without any ratings.
+// Neutral seed catalogue. Personal presets are imported as JSON.
 const SEED = {
   "AI Engineering": ["LLM-Anwendungen & Agenten","RAG & Retrieval","Evals & Observability","MCP & Tool-Design","LLM-Security"],
   "Architektur": ["Softwarearchitektur","Domain-Driven Design","Trade-off-Analyse (ATAM)","Systemtheorie & Organisation","Cloud & Edge"],
   "Engineering": ["TypeScript & Web-Frontend","Backend & APIs","iOS & Swift","Rust","CI/CD & Betrieb"],
   "Beratung & Wirkung": ["Workshop-Moderation","Präsentieren & Sichtbarkeit","Entscheidungen moderieren","Pragmatismus („gut genug“)"],
   "Produkt & Business": ["Kundenverständnis (Mom Test)","Schreiben & Bloggen","Unternehmertum & Finanzen"],
-  "Mensch & Führung": ["Führung im Ehrenamt","Feedback & Coaching","Selbstorganisation"]
+  "Mensch & Führung": ["Führung","Feedback & Coaching","Selbstorganisation"]
 };
-const SEED_STEM = ["Softwarearchitektur","LLM-Anwendungen & Agenten","Systemtheorie & Organisation"];
-const SEED_DIRECTION = "Architekt für nicht-triviale Systeme an der Mensch-Maschine-Grenze";
+const SEED_STEM = [];
+const SEED_DIRECTION = "";
 
 const slug = s => s.toLowerCase().normalize("NFKD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"") + "-" + Math.random().toString(36).slice(2,6);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -240,7 +240,7 @@ function vAssess(){
   if (wiz.step === 0) return `<div class="card">${head}
     <h2 style="margin-top:.8rem">Deine Richtung</h2>
     <p class="muted">Ein Satz, wofür du stehen willst. Er entscheidet, was in den Schaft gehört.</p>
-    <textarea id="dir">${esc(S.direction)}</textarea>
+    <textarea id="dir" placeholder="z. B. Ich verbinde Architektur und KI für Organisationen, die nicht trivial sind.">${esc(S.direction)}</textarea>
     <h3 style="margin-top:1.2rem">Dein Schaft</h3>
     <p class="muted">Welche Felder sollen deine Tiefe tragen? Eins bis drei sind ein gutes Maß.</p>
     <div class="chips">${active().map(s=>`<button class="chip" aria-pressed="${s.stem}" data-stem="${s.id}">${esc(s.name)}</button>`).join("")}</div>
