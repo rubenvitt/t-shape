@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-Shape – Lagebestimmung</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='4' width='26' height='6' rx='1' fill='%23c2410c'/><rect x='12' y='10' width='8' height='18' rx='1' fill='%231d1b18'/></svg>">
+<style>
+:root{
+  --paper:#f5f0e6;--card:#fffdf8;--ink:#1d1b18;--muted:#6b645a;--line:#ddd4c4;
+  --ember:#c2410c;--ember-soft:#f3d8c7;--breadth:#3d4b5c;--breadth-soft:#d5dbe2;--ok:#3f6b3a;
+  --serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#16140f;--card:#201d17;--ink:#efe8db;--muted:#a59d90;--line:#3a352c;
+  --ember:#f07a3e;--ember-soft:#4a2a19;--breadth:#9fb2c8;--breadth-soft:#2c3440;--ok:#8fbf86;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:1rem 2rem;padding:1.5rem clamp(1rem,4vw,3rem) .5rem;border-bottom:1px solid var(--line)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:1.8rem}h1 span{color:var(--ember)}
+h2{font-size:1.45rem;margin-bottom:.6rem}h3{font-size:1.1rem;margin-bottom:.4rem}
+nav{display:flex;gap:.25rem;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:.4rem .7rem;font:inherit;color:var(--muted);cursor:pointer}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--ember)}
+main{padding:1.5rem clamp(1rem,4vw,3rem) 3rem;max-width:1200px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.25rem 1.4rem;margin-bottom:1.2rem}
+.grid{display:grid;gap:1.2rem}
+@media(min-width:900px){.grid.two{grid-template-columns:3fr 2fr}}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.2rem}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem}
+.metric b{display:block;font-family:var(--serif);font-size:1.5rem;line-height:1.2}
+.metric small{color:var(--muted)}
+.muted{color:var(--muted)}
+button.btn{font:inherit;border-radius:8px;padding:.55rem 1rem;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+button.primary{background:var(--ember);border-color:var(--ember);color:#fff}
+button.primary:hover{filter:brightness(1.08);border-color:var(--ember)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{border:1px solid var(--line);border-radius:999px;padding:.3rem .8rem;background:var(--card);cursor:pointer;font:inherit;font-size:.92rem;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#fff}
+.chip.off{opacity:.45;text-decoration:line-through}
+textarea,input[type=text],select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;width:100%}
+textarea{min-height:4.5rem}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:.5rem 0 1.2rem}
+.progress i{display:block;height:100%;background:var(--ember);transition:width .3s}
+.q{font-family:var(--serif);font-size:1.3rem;margin:.6rem 0 1rem}
+.opts{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:.4rem 0 1rem}
+.opt{text-align:left;font:inherit;padding:.6rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
+.opt small{display:block;color:var(--muted)}
+.level-badge{display:inline-block;background:var(--ember-soft);border-radius:6px;padding:.15rem .55rem;font-weight:600}
+.rec{border-left:3px solid var(--ember);padding:.2rem 0 .2rem .8rem;margin:.8rem 0}
+.rec.calm{border-color:var(--ok)}.rec.warn{border-color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:.45rem .4rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:.95rem}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+input[type=range]{width:100%;accent-color:var(--ember)}
+.svgwrap{overflow-x:auto}
+svg text{font-family:var(--sans);fill:var(--ink)}
+.delta-up{color:var(--ok);font-weight:600}.delta-down{color:var(--ember);font-weight:600}
+footer{padding:0 clamp(1rem,4vw,3rem) 2rem;color:var(--muted);font-size:.9rem}
+footer button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:0 .4rem}
+.hero{max-width:640px}.hero p{font-size:1.08rem}
+.legend{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin-top:.4rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:.35rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>T<span>·</span>Shape</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<footer>
+  Deine Daten bleiben in diesem Browser.
+  <button id="exp">Export</button>·<button id="imp">Import</button>·<button id="rst">Zurücksetzen</button>
+  <input type="file" id="file" accept="application/json" hidden>
+</footer>
+<script>
+"use strict";
+const KEY = "t-shape.v1";
+const LEVELS = [
+  {n:"Keine Berührung", d:"Noch nie damit gearbeitet"},
+  {n:"Neuling", d:"Kenne Begriffe und grobe Idee"},
+  {n:"Anwender:in mit Anleitung", d:"Habe es mit Vorlage gemacht"},
+  {n:"Kompetent", d:"Selbstständig im Alltag"},
+  {n:"Gewandt", d:"Erkenne Muster, berate andere"},
+  {n:"Prägend", d:"Lehre, veröffentliche, setze Standards"}
+];
+const QUESTIONS = [
+  s => `Kannst du in zwei Sätzen erklären, worum es bei „${s}“ geht?`,
+  s => `Hast du „${s}“ schon praktisch angewendet, mit Anleitung oder Vorlage?`,
+  s => `Setzt du „${s}“ selbstständig ein, ohne bei den Grundlagen nachschlagen zu müssen?`,
+  s => `Fragen dich andere bei „${s}“ um Rat, und erkennst du typische Fehler, bevor sie passieren?`,
+  s => `Hast du zu „${s}“ gelehrt, veröffentlicht oder einen Standard mitgeprägt, den andere übernehmen?`
+];
+const TARGETS = [
+  {v:"keep", n:"Halten", d:"Bewusst nicht weiter ausbauen"},
+  {v:2, n:"Grundverständnis", d:"Mitreden, Querverbindungen sehen"},
+  {v:3, n:"Arbeitsfähig", d:"Selbstständig nutzen können"},
+  {v:4, n:"Tiefe", d:"Teil meines Schafts"},
+  {v:5, n:"Prägen", d:"Hier will ich sichtbar führen"}
+];
+const ENERGY = [{v:1,n:"Gibt mir Energie"},{v:0,n:"Neutral"},{v:-1,n:"Kostet mich Energie"}];
+
+// Seed: catalogue drawn from Ruben's fields of work, without any ratings.
+const SEED = {
+  "AI Engineering": ["LLM-Anwendungen & Agenten","RAG & Retrieval","Evals & Observability","MCP & Tool-Design","LLM-Security"],
+  "Architektur": ["Softwarearchitektur","Domain-Driven Design","Trade-off-Analyse (ATAM)","Systemtheorie & Organisation","Cloud & Edge"],
+  "Engineering": ["TypeScript & Web-Frontend","Backend & APIs","iOS & Swift","Rust","CI/CD & Betrieb"],
+  "Beratung & Wirkung": ["Workshop-Moderation","Präsentieren & Sichtbarkeit","Entscheidungen moderieren","Pragmatismus („gut genug“)"],
+  "Produkt & Business": ["Kundenverständnis (Mom Test)","Schreiben & Bloggen","Unternehmertum & Finanzen"],
+  "Mensch & Führung": ["Führung im Ehrenamt","Feedback & Coaching","Selbstorganisation"]
+};
+const SEED_STEM = ["Softwarearchitektur","LLM-Anwendungen & Agenten","Systemtheorie & Organisation"];
+const SEED_DIRECTION = "Architekt für nicht-triviale Systeme an der Mensch-Maschine-Grenze";
+
+const slug = s => s.toLowerCase().normalize("NFKD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"") + "-" + Math.random().toString(36).slice(2,6);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function freshState(){
+  const skills = [];
+  for (const [cat, names] of Object.entries(SEED)) for (const name of names)
+    skills.push({id:slug(name), name, cat, active:true, stem:SEED_STEM.includes(name), level:null, target:null, energy:null});
+  return {direction:SEED_DIRECTION, skills, snapshots:[], assessed:false};
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); } catch { S = freshState(); }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const active = () => S.skills.filter(s => s.active);
+const rated = () => active().filter(s => s.level !== null);
+const tgt = s => s.target === null ? s.level : Math.max(s.target, 0);
+
+let view = S.assessed ? "profile" : "intro";
+let wiz = {step:0, i:0, q:0};
+
+const $app = document.getElementById("app");
+function go(v){ view = v; render(); window.scrollTo(0,0); }
+
+function renderNav(){
+  const items = [["profile","Profil"],["assess","Lagebestimmung"],["skills","Kompetenzen"],["history","Verlauf"]];
+  document.getElementById("nav").innerHTML = items.map(([v,n]) =>
+    `<button data-go="${v}" ${view===v||(v==="assess"&&view==="intro")?'aria-current="page"':""}>${n}</button>`).join("");
+}
+
+// ---------- Analysis ----------
+function analyse(){
+  const r = rated();
+  const deep = r.filter(s => s.level >= 4), broad = r.filter(s => s.level >= 2);
+  const cats = [...new Set(active().map(s => s.cat))];
+  const catsCovered = cats.filter(c => r.some(s => s.cat === c && s.level >= 2));
+  const stem = r.filter(s => s.stem);
+  const stemDepth = stem.length ? stem.reduce((a,s) => a + s.level, 0) / stem.length : 0;
+  let form;
+  if (!deep.length && broad.length < 5) form = ["Punkt","Noch in der Orientierung. Wähle einen Schaft."];
+  else if (!deep.length) form = ["Bindestrich","Breit aufgestellt, aber ohne echten Schaft."];
+  else if (broad.length < 5) form = ["I","Tief, aber mit schmalem Balken."];
+  else if (deep.length === 1) form = ["T","Ein klarer Schaft mit Breite darüber."];
+  else if (deep.length <= 3) form = ["Π","Mehrere Schäfte, verbunden durch Breite."];
+  else form = ["Kamm","Viele Tiefen. Prüfe, ob alle bewusst gewählt sind."];
+  return {r, deep, broad, cats, catsCovered, stem, stemDepth, form};
+}
+
+function recommendations(){
+  const r = rated();
+  const recs = [];
+  for (const s of r){
+    const gap = tgt(s) - s.level;
+    if (gap <= 0) continue;
+    const e = s.energy ?? 0;
+    let score = gap * (s.stem ? 2 : 1) * (e === 1 ? 1.5 : e === -1 ? 0.5 : 1);
+    if (s.stem && s.level < 4) score += 1;
+    recs.push({s, gap, score});
+  }
+  recs.sort((a,b) => b.score - a.score);
+  return recs;
+}
+
+function bridges(){
+  const stem = rated().filter(s => s.stem && s.level >= 3);
+  if (!stem.length) return [];
+  const stemCats = new Set(stem.map(s => s.cat));
+  return rated().filter(s => !s.stem && s.level >= 3 && !stemCats.has(s.cat))
+    .sort((a,b) => b.level - a.level).slice(0,3)
+    .map((s,i) => ({s, to: stem[i % stem.length]}));
+}
+
+// ---------- T visualisation ----------
+function tSvg(prev){
+  const r = rated();
+  if (!r.length) return "";
+  const stem = r.filter(s => s.stem).sort((a,b) => b.level - a.level);
+  const rest = r.filter(s => !s.stem).sort((a,b) => a.cat.localeCompare(b.cat) || b.level - a.level);
+  const half = Math.ceil(rest.length / 2);
+  const left = rest.slice(0, half), right = rest.slice(half);
+  const order = [...left, ...stem, ...right];
+  const W = 34, G = 6, top = 150, unit = 46, padL = 110;
+  const width = padL + order.length * (W + G) + 110, height = top + 5 * unit + 30;
+  let g = "";
+  for (let l = 0; l <= 5; l++){
+    const y = top + l * unit;
+    g += `<line x1="${padL-6}" x2="${width-10}" y1="${y}" y2="${y}" stroke="var(--line)" ${l?'stroke-dasharray="2 4"':""}/>`;
+    if (l) g += `<text x="${padL-12}" y="${y-unit/2+4}" text-anchor="end" font-size="11" fill="var(--muted)" style="fill:var(--muted)">${LEVELS[l].n.split(" ")[0]}</text>`;
+  }
+  order.forEach((s, i) => {
+    const x = padL + i * (W + G), isStem = s.stem;
+    const fill = isStem ? "var(--ember)" : "var(--breadth)", soft = isStem ? "var(--ember-soft)" : "var(--breadth-soft)";
+    const t = tgt(s);
+    g += `<g><title>${esc(s.name)}: ${LEVELS[s.level].n}${t>s.level?` → Ziel ${LEVELS[t].n}`:""}</title>`;
+    g += `<rect x="${x}" y="${top}" width="${W}" height="${5*unit}" fill="${soft}" opacity=".35" rx="3"/>`;
+    if (t > s.level) g += `<rect x="${x+1}" y="${top}" width="${W-2}" height="${t*unit}" fill="none" stroke="${fill}" stroke-dasharray="4 3" rx="3"/>`;
+    if (s.level) g += `<rect x="${x}" y="${top}" width="${W}" height="${s.level*unit}" fill="${fill}" rx="3"/>`;
+    const p = prev ? prev[s.id] : undefined;
+    if (p !== undefined && p !== s.level) g += `<text x="${x+W/2}" y="${top + s.level*unit + 16}" text-anchor="middle" font-size="12" font-weight="700" style="fill:${p<s.level?"var(--ok)":"var(--ember)"}">${p<s.level?"+":""}${s.level-p}</text>`;
+    g += `<text transform="translate(${x+W/2+4},${top-8}) rotate(-55)" font-size="12" ${isStem?'font-weight="700"':""}>${esc(s.name.length>26?s.name.slice(0,25)+"…":s.name)}</text></g>`;
+  });
+  return `<div class="svgwrap"><svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="T-Shape-Profil">${g}</svg></div>
+  <div class="legend"><span><i style="background:var(--ember)"></i>Schaft</span><span><i style="background:var(--breadth)"></i>Breite</span><span><i style="border:1px dashed var(--muted)"></i>Ziel</span></div>`;
+}
+
+// ---------- Views ----------
+function vIntro(){
+  return `<section class="hero">
+    <h2>Wo stehst du gerade, und wohin willst du wachsen?</h2>
+    <p>Ein T-Shape hat zwei Teile: den <b>Schaft</b>, wenige Felder mit echter Tiefe, und den <b>Balken</b>, die Breite, mit der du Querverbindungen siehst. Breite ist hier kein Defizit. Nicht jedes Feld braucht Expertise.</p>
+    <p class="muted">Die Lagebestimmung dauert etwa 10 Minuten. Pro Kompetenz beantwortest du wenige Ja/Nein-Fragen, die dich Stufe für Stufe einordnen, dann legst du fest, wohin du dort willst.</p>
+    <button class="btn primary" data-act="start">Lagebestimmung starten</button>
+  </section>`;
+}
+
+function vAssess(){
+  const steps = ["Richtung","Felder","Einordnung"];
+  const head = `<div class="row muted">${steps.map((s,i)=>`<span style="${i===wiz.step?"color:var(--ink);font-weight:600":""}">${i+1}. ${s}</span>`).join(" · ")}</div>`;
+  if (wiz.step === 0) return `<div class="card">${head}
+    <h2 style="margin-top:.8rem">Deine Richtung</h2>
+    <p class="muted">Ein Satz, wofür du stehen willst. Er entscheidet, was in den Schaft gehört.</p>
+    <textarea id="dir">${esc(S.direction)}</textarea>
+    <h3 style="margin-top:1.2rem">Dein Schaft</h3>
+    <p class="muted">Welche Felder sollen deine Tiefe tragen? Eins bis drei sind ein gutes Maß.</p>
+    <div class="chips">${active().map(s=>`<button class="chip" aria-pressed="${s.stem}" data-stem="${s.id}">${esc(s.name)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:1.2rem"><button class="btn primary" data-act="w-next">Weiter</button></div></div>`;
+  if (wiz.step === 1){
+    const cats = [...new Set(S.skills.map(s=>s.cat))];
+    return `<div class="card">${head}
+    <h2 style="margin-top:.8rem">Welche Felder gehören zu dir?</h2>
+    <p class="muted">Tippe Felder an, um sie aus- oder einzuschließen. Eigene Felder kannst du ergänzen.</p>
+    ${cats.map(c=>`<h3 style="margin-top:1rem">${esc(c)}</h3><div class="chips">${S.skills.filter(s=>s.cat===c).map(s=>`<button class="chip ${s.active?"":"off"}" data-toggle="${s.id}">${esc(s.name)}</button>`).join("")}</div>`).join("")}
+    ${addForm()}
+    <div class="row" style="margin-top:1.2rem"><button class="btn" data-act="w-back">Zurück</button><button class="btn primary" data-act="w-next">Einordnung starten (${active().length})</button></div></div>`;
+  }
+  const list = active(), s = list[wiz.i];
+  const pct = Math.round(wiz.i / list.length * 100);
+  const decided = s.level !== null && wiz.q === 5;
+  let body;
+  if (!decided){
+    body = `<p class="q">${esc(QUESTIONS[wiz.q](s.name))}</p>
+      <div class="row"><button class="btn primary" data-ans="1">Ja</button><button class="btn" data-ans="0">Nein</button>
+      ${s.level!==null?`<button class="btn" data-act="w-skipq">Hier einordnen: ${LEVELS[s.level].n}</button>`:""}</div>`;
+  } else {
+    const t = s.target, tv = t === null ? null : (t === s.level ? "keep" : t);
+    body = `<p>Einstufung: <span class="level-badge">${s.level} · ${LEVELS[s.level].n}</span>
+      <button class="btn" data-adj="-1" ${s.level<=0?"disabled":""}>−</button> <button class="btn" data-adj="1" ${s.level>=5?"disabled":""}>+</button></p>
+      <p class="muted" style="margin:.2rem 0 .8rem">${LEVELS[s.level].d}</p>
+      <h3>Wohin willst du hier?</h3>
+      <div class="opts">${TARGETS.filter(o=>o.v==="keep"||o.v>s.level).map(o=>`<button class="opt" aria-pressed="${tv===o.v}" data-tgt="${o.v}">${o.n}<small>${o.d}</small></button>`).join("")}</div>
+      <h3>Wie fühlt sich das Feld an?</h3>
+      <div class="opts">${ENERGY.map(o=>`<button class="opt" aria-pressed="${s.energy===o.v}" data-en="${o.v}">${o.n}</button>`).join("")}</div>`;
+  }
+  return `<div class="card">${head}
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="row muted"><span>${wiz.i+1} / ${list.length}</span><span>·</span><span>${esc(s.cat)}</span>${s.stem?'<span class="level-badge">Schaft</span>':""}</div>
+    <h2 style="margin-top:.4rem">${esc(s.name)}</h2>
+    ${body}
+    <div class="row" style="margin-top:1rem"><button class="btn" data-act="w-prev">Zurück</button>
+    ${decided?`<button class="btn primary" data-act="w-done" ${s.target===null||s.energy===null?"disabled":""}>${wiz.i===list.length-1?"Fertig, Profil zeigen":"Nächstes Feld"}</button>`:""}</div></div>`;
+}
+
+function addForm(){
+  const cats = [...new Set(S.skills.map(s=>s.cat))];
+  return `<div class="row" style="margin-top:1rem">
+    <input type="text" id="newName" placeholder="Neues Feld, z. B. Hundetraining" style="flex:2;min-width:180px">
+    <input type="text" id="newCat" list="cats" placeholder="Kategorie" style="flex:1;min-width:140px">
+    <datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <button class="btn" data-act="add">Hinzufügen</button></div>`;
+}
+
+function vProfile(){
+  const a = analyse();
+  if (!a.r.length) return vIntro();
+  const prev = S.snapshots.length > 1 ? S.snapshots[S.snapshots.length-2].levels : null;
+  const recs = recommendations(), br = bridges();
+  const atTarget = a.r.filter(s => tgt(s) <= s.level && s.level >= 2);
+  const drains = a.r.filter(s => s.energy === -1 && tgt(s) - s.level >= 1);
+  const unrated = active().filter(s => s.level === null);
+  return `
+  ${S.direction?`<p class="muted" style="margin-top:0">Richtung: <b style="color:var(--ink)">${esc(S.direction)}</b></p>`:""}
+  <div class="metrics">
+    <div class="metric"><small>Form</small><b>${a.form[0]}</b><small>${a.form[1]}</small></div>
+    <div class="metric"><small>Schaft-Tiefe</small><b>${a.stemDepth.toFixed(1)} / 5</b><small>${a.stem.length} Feld${a.stem.length===1?"":"er"} im Schaft</small></div>
+    <div class="metric"><small>Breite</small><b>${a.broad.length} / ${a.r.length}</b><small>Felder ab Stufe 2</small></div>
+    <div class="metric"><small>Bereiche abgedeckt</small><b>${a.catsCovered.length} / ${a.cats.length}</b><small>mit Grundverständnis</small></div>
+  </div>
+  <div class="card">${tSvg(prev)}${unrated.length?`<p class="muted">${unrated.length} Feld(er) noch nicht eingeordnet. <button class="btn" data-act="resume">Einordnen</button></p>`:""}</div>
+  <div class="grid two">
+    <div class="card"><h2>Richtung: wo Wachstum sich lohnt</h2>
+      ${recs.length?recs.slice(0,4).map((x,i)=>`<div class="rec"><b>${i+1}. ${esc(x.s.name)}</b> <span class="muted">${LEVELS[x.s.level].n} → ${LEVELS[tgt(x.s)].n}</span><br>
+        <span class="muted">${x.s.stem?"Teil deines Schafts. ":"Breite: "}${x.s.energy===1?"Gibt dir Energie, guter Hebel. ":""}${reason(x.s)}</span></div>`).join(""):`<p>Du stehst überall dort, wo du sein willst. Zeit, die Richtung neu zu prüfen.</p>`}
+      ${drains.length?`<div class="rec warn"><b>Ehrliche Frage</b><br><span class="muted">${drains.map(s=>esc(s.name)).join(", ")} kostet dich Energie, und du willst trotzdem wachsen. Ist das dein Ziel oder nur das des Systems?</span></div>`:""}
+    </div>
+    <div>
+      <div class="card"><h2>Querverbindungen</h2>
+        ${br.length?br.map(b=>`<div class="rec calm"><b>${esc(b.s.name)} × ${esc(b.to.name)}</b><br><span class="muted">Breite, die deinen Schaft einzigartig macht. Ein Artikel oder Talk an dieser Schnittstelle zeigt, was nur du so verbindest.</span></div>`).join(""):`<p class="muted">Sobald Schaft und Breite je mindestens „Kompetent“ erreichen, erscheinen hier Brücken zwischen ihnen.</p>`}
+      </div>
+      <div class="card"><h2>Gut so</h2>
+        ${atTarget.length?`<p class="muted">Hier bist du da, wo du sein willst. Pflegen reicht:</p><div class="chips">${atTarget.map(s=>`<span class="chip" style="cursor:default">${esc(s.name)}</span>`).join("")}</div>`:`<p class="muted">Noch keine Felder auf Zielniveau.</p>`}
+      </div>
+    </div>
+  </div>
+  <div class="row"><button class="btn primary" data-act="snap">Stand speichern</button><button class="btn" data-act="start">Neue Lagebestimmung</button></div>`;
+}
+
+function reason(s){
+  const gap = tgt(s) - s.level;
+  if (s.level <= 1) return "Erster Schritt: einmal praktisch anwenden, klein und mit Vorlage.";
+  if (s.level === 2) return "Nächster Schritt: ein eigenes kleines Projekt ohne Anleitung.";
+  if (s.level === 3) return "Nächster Schritt: anderen etwas dazu erklären oder reviewen.";
+  if (s.level === 4) return "Nächster Schritt: etwas veröffentlichen, das andere übernehmen.";
+  return gap > 1 ? "" : "";
+}
+
+function vSkills(){
+  const cats = [...new Set(S.skills.map(s=>s.cat))];
+  return `<div class="card"><h2>Kompetenzen</h2>
+    <p class="muted">Feinjustieren ohne den ganzen Fragebogen. Stufe 0–5, Ziel, Schaft und Energie.</p>
+    <label class="muted">Richtung</label><input type="text" id="dir2" value="${esc(S.direction)}" style="margin-bottom:1rem">
+    <div class="svgwrap"><table><thead><tr><th>Feld</th><th>Aktiv</th><th>Schaft</th><th style="min-width:150px">Stand</th><th style="min-width:150px">Ziel</th><th>Energie</th><th></th></tr></thead><tbody>
+    ${cats.map(c=>`<tr><th colspan="7" style="padding-top:1rem;color:var(--ink)">${esc(c)}</th></tr>`+S.skills.filter(s=>s.cat===c).map(s=>`<tr>
+      <td>${esc(s.name)}</td>
+      <td><input type="checkbox" data-f="active" data-id="${s.id}" ${s.active?"checked":""}></td>
+      <td><input type="checkbox" data-f="stem" data-id="${s.id}" ${s.stem?"checked":""}></td>
+      <td><input type="range" min="0" max="5" value="${s.level??0}" data-f="level" data-id="${s.id}"><small class="muted">${s.level===null?"offen":LEVELS[s.level].n}</small></td>
+      <td><input type="range" min="0" max="5" value="${tgt(s)??0}" data-f="target" data-id="${s.id}"><small class="muted">${tgt(s)===null?"offen":LEVELS[tgt(s)].n}</small></td>
+      <td><select data-f="energy" data-id="${s.id}"><option value="">–</option>${ENERGY.map(o=>`<option value="${o.v}" ${s.energy===o.v?"selected":""}>${o.n}</option>`).join("")}</select></td>
+      <td><button class="btn" data-del="${s.id}" title="Löschen">×</button></td></tr>`).join("")).join("")}
+    </tbody></table></div>
+    ${addForm()}</div>
+    <div class="row"><button class="btn primary" data-act="snap">Stand speichern</button></div>`;
+}
+
+function vHistory(){
+  if (!S.snapshots.length) return `<div class="card"><h2>Verlauf</h2><p class="muted">Noch kein gespeicherter Stand. Nach der Lagebestimmung wird automatisch einer angelegt. Speichere danach alle paar Monate einen neuen, um Entwicklung zu sehen.</p></div>`;
+  const name = id => (S.skills.find(s=>s.id===id)||{name:"(gelöscht)"}).name;
+  const rows = S.snapshots.map((sn,i)=>{
+    const p = i ? S.snapshots[i-1].levels : null;
+    const vals = Object.values(sn.levels), avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+    const ch = p ? Object.entries(sn.levels).filter(([id,l])=>p[id]!==undefined&&p[id]!==l).map(([id,l])=>`<span class="${l>p[id]?"delta-up":"delta-down"}">${esc(name(id))} ${l>p[id]?"+":""}${l-p[id]}</span>`).join(", ") : "Erster Stand";
+    return `<tr><td>${new Date(sn.at).toLocaleDateString("de-DE",{day:"2-digit",month:"short",year:"numeric"})}</td><td>${sn.form||""}</td><td>${avg.toFixed(2)}</td><td>${ch||'<span class="muted">keine Änderung</span>'}</td><td><button class="btn" data-delsnap="${i}" title="Löschen">×</button></td></tr>`;
+  }).reverse().join("");
+  return `<div class="card"><h2>Verlauf</h2><table><thead><tr><th>Datum</th><th>Form</th><th>Ø Stufe</th><th>Veränderung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function render(){
+  renderNav();
+  $app.innerHTML = view==="intro" ? vIntro() : view==="assess" ? vAssess() : view==="skills" ? vSkills() : view==="history" ? vHistory() : vProfile();
+}
+
+function snapshot(){
+  const levels = {};
+  for (const s of rated()) levels[s.id] = s.level;
+  S.snapshots.push({at:new Date().toISOString(), levels, form:analyse().form[0]});
+  save();
+}
+
+function addSkill(){
+  const n = document.getElementById("newName").value.trim(), c = document.getElementById("newCat").value.trim() || "Eigene";
+  if (!n) return;
+  S.skills.push({id:slug(n), name:n, cat:c, active:true, stem:false, level:null, target:null, energy:null});
+  save(); render();
+}
+
+// ---------- Events ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.go){ if (d.go==="assess" && !S.assessed && view!=="assess") wiz={step:0,i:0,q:0}; go(d.go); return; }
+  if (d.stem){ const s = S.skills.find(x=>x.id===d.stem); s.stem=!s.stem; save(); render(); return; }
+  if (d.toggle){ const s = S.skills.find(x=>x.id===d.toggle); s.active=!s.active; save(); render(); return; }
+  const list = active(), cur = list[wiz.i];
+  if (d.ans !== undefined){
+    if (d.ans === "1"){ cur.level = wiz.q + 1; wiz.q++; }
+    else { cur.level = wiz.q; wiz.q = 5; }
+    if (wiz.q === 5 && cur.target === null) cur.target = cur.stem ? Math.max(cur.level, 4) : cur.level >= 2 ? cur.level : 2;
+    if (cur.target !== null && cur.target < cur.level) cur.target = cur.level;
+    save(); render(); return;
+  }
+  if (d.adj){ cur.level = Math.min(5, Math.max(0, cur.level + Number(d.adj))); if (cur.target < cur.level) cur.target = cur.level; save(); render(); return; }
+  if (d.tgt){ cur.target = d.tgt === "keep" ? cur.level : Number(d.tgt); save(); render(); return; }
+  if (d.en){ cur.energy = Number(d.en); save(); render(); return; }
+  if (d.del){ if (confirmDel()) { S.skills = S.skills.filter(s=>s.id!==d.del); save(); render(); } return; }
+  if (d.delsnap){ S.snapshots.splice(Number(d.delsnap),1); save(); render(); return; }
+  switch (d.act){
+    case "start": wiz = {step:0,i:0,q:0}; go("assess"); break;
+    case "resume": { const idx = active().findIndex(s=>s.level===null); wiz = {step:2, i:Math.max(0,idx), q:0}; go("assess"); break; }
+    case "w-next":
+      if (wiz.step===0) S.direction = document.getElementById("dir").value.trim();
+      if (wiz.step===1 && !active().length) return;
+      wiz.step++; wiz.i = 0; wiz.q = 0;
+      if (wiz.step===2) for (const s of active()) { s.level = null; s.target = null; s.energy = null; }
+      save(); render(); break;
+    case "w-back": wiz.step--; render(); break;
+    case "w-prev":
+      if (wiz.q > 0 && wiz.q < 5) { wiz.q--; }
+      else if (wiz.q === 5) { wiz.q = 0; }
+      else if (wiz.i > 0) { wiz.i--; wiz.q = list[wiz.i].level===null ? 0 : 5; }
+      else { wiz.step = 1; }
+      render(); break;
+    case "w-skipq": wiz.q = 5; if (cur.target===null) cur.target = cur.level; save(); render(); break;
+    case "w-done":
+      const next = list.findIndex((s,j)=>j>wiz.i && s.level===null);
+      if (next >= 0){ wiz.i = next; wiz.q = 0; render(); window.scrollTo(0,0); }
+      else { S.assessed = true; snapshot(); go("profile"); }
+      break;
+    case "add": addSkill(); break;
+    case "snap": snapshot(); b.textContent = "Gespeichert ✓"; setTimeout(()=>render(), 900); break;
+  }
+});
+const confirmDel = () => true;
+document.addEventListener("input", e => {
+  const el = e.target, id = el.dataset.id, f = el.dataset.f;
+  if (el.id === "dir2"){ S.direction = el.value; save(); return; }
+  if (!id || !f) return;
+  const s = S.skills.find(x=>x.id===id);
+  if (f==="active"||f==="stem") s[f] = el.checked;
+  else if (f==="level"){ s.level = Number(el.value); if (s.target!==null && s.target<s.level) s.target=s.level; }
+  else if (f==="target") s.target = Number(el.value);
+  else if (f==="energy") s.energy = el.value===""?null:Number(el.value);
+  if (f!=="level" && f!=="target") { save(); return; }
+  el.nextElementSibling.textContent = LEVELS[Number(el.value)].n;
+  save();
+});
+document.addEventListener("change", e => { if (e.target.dataset.f==="level"||e.target.dataset.f==="target") { S.assessed = S.assessed || rated().length>0; save(); render(); } });
+document.addEventListener("keydown", e => { if (e.key==="Enter" && e.target.id==="newName") addSkill(); });
+
+document.getElementById("exp").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
+  a.download = `t-shape-${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+document.getElementById("imp").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = async e => {
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(d.skills)) throw 0; S = d; save(); go(S.assessed?"profile":"intro"); }
+  catch { alert("Datei konnte nicht gelesen werden."); }
+};
+document.getElementById("rst").onclick = () => { if (confirm("Alle Daten in diesem Browser löschen?")) { S = freshState(); save(); wiz={step:0,i:0,q:0}; go("intro"); } };
+
+render();
+</script>
+</body>
+</html>
